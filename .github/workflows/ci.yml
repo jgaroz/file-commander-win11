@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 24
+  # Fixed, so that a new compiler or lint does not break an unchanged commit.
+  RUST_VERSION: 1.100.0
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  test:
+    name: Checks and end-to-end tests
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install $env:RUST_VERSION --profile minimal --component rustfmt,clippy
+          rustup default $env:RUST_VERSION
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: test-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: npm ci
+      - name: Static checks and unit tests
+        run: npm run check
+      # This machine is thrown away afterwards, so the suite that uses the clipboard
+      # and the Recycle Bin can run too.
+      - name: End-to-end tests
+        run: npm run e2e -- all system --parallel 2
+      - name: Screenshots of the tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: harness/.work/*.png
+          include-hidden-files: true
+
+  installer:
+    name: Installer
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install $env:RUST_VERSION --profile minimal
+          rustup default $env:RUST_VERSION
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: installer-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: npm ci
+      - name: Build the installer
+        run: |
+          # The cache may bring installers of other versions.
+          Remove-Item src-tauri/target/release/bundle -Recurse -Force -ErrorAction Ignore
+          npm run dist
+      - name: Install it and test the installed application
+        run: |
+          $setup = Get-Item src-tauri/target/release/bundle/nsis/*-setup.exe
+          Start-Process $setup -ArgumentList /S -Wait
+          $folder = "$env:LOCALAPPDATA\Commander"
+          npm run e2e -- local sessions --parallel 2 --exe "$folder\commander.exe"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Start-Process "$folder\uninstall.exe" -ArgumentList /S -Wait
+          # The uninstaller continues in a copy of itself.
+          for ($i = 0; $i -lt 30 -and (Test-Path "$folder\commander.exe"); $i++) { Start-Sleep 1 }
+          if (Test-Path "$folder\commander.exe") { throw "the application is still installed" }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Commander-setup
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error

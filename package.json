@@ -1,0 +1,26 @@
+{
+  "name": "commander",
+  "private": true,
+  "version": "1.2.0",
+  "description": "Two-panel file manager for Windows 11 in the style of Norton Commander",
+  "license": "MIT",
+  "repository": "github:jgaroz/file-commander-win11",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "tauri": "tauri",
+    "app": "tauri dev",
+    "dist": "tauri build",
+    "check": "node harness/check.mjs",
+    "e2e": "node harness/e2e/run.mjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "typescript": "^5",
+    "vite": "^7"
+  }
+}
