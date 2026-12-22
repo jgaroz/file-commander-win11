@@ -25,6 +25,27 @@ export default async function ({ app, check, step, dir, work, lang, t }) {
     check("a file created and deleted outside is noticed", true);
   });
 
+  await step("one slow answer does not stop the watching", async () => {
+    // Delays a single question about whether the folder changed.
+    await js(`{ const real = window.fetch; window.__delayed = 0;
+      window.fetch = async (...args) => {
+        if (String(args[0]?.url ?? args[0]).includes('folder_stamp') && !window.__delayed++) {
+          await new Promise((done) => setTimeout(done, 1500));
+          window.fetch = real;
+        }
+        return real(...args);
+      }; }`);
+    await waitFor(`window.__delayed > 0`);
+    await sleep(1600);
+    const start = Date.now();
+    put("a/late.txt", "new");
+    await waitFor(`!!${row(0, "late.txt")}`, 40000);
+    const took = Date.now() - start;
+    remove("a/late.txt");
+    await waitFor(`!${row(0, "late.txt")}`);
+    check("changes are still noticed within seconds", took < 6000, `${took} ms`);
+  });
+
   await step("find, replace and go to a line in the editor", async () => {
     put("a/long.txt", Array.from({ length: 400 }, (_, i) => `line ${i + 1} apple`).join("\n"));
     await waitFor(`!!${row(0, "long.txt")}`);

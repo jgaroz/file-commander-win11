@@ -15,7 +15,7 @@ and exits with a non-zero code on failure.
 Builds a debug copy of the application, starts it and drives it through the WebView2 debugging port with
 real keyboard and mouse events, then checks the screen and the files on disk.
 
-Each suite in each language is a task with its own application, profile, sandbox and port. Several run at
+Each suite in each language is a task with its own application, profile and sandbox. Several run at
 the same time, so their windows open together. The result of each one is printed when it ends.
 
 ```powershell
@@ -47,7 +47,7 @@ npm run e2e -- local --lang en --no-build
 | `--exe <path>` | Test this executable instead of building one |
 | `--no-build` | Reuse the last debug build |
 | `--parallel <n>` | Applications open at the same time (default 6). Lower it on a slow computer |
-| `--port <n>` | First debugging port (default 9333; each task takes the next one) |
+| `--admin` | Needed in a terminal opened as administrator, where WebView2 ignores the options the harness gives it. Passes them through a policy of the computer (`HKLM\SOFTWARE\Policies\Microsoft\Edge\WebView2`) that is removed at the end |
 
 ### What it touches
 
@@ -60,7 +60,7 @@ npm run e2e -- local --lang en --no-build
 - `remote` starts servers on free ports of `127.0.0.1`, and creates a Python environment in
   `harness/.work/venv` the first time (set `HARNESS_PYTHON` to use your own interpreter).
 - `system` **overwrites your clipboard** and **leaves a file in your Recycle Bin**. Ask before running it.
-- Close other test runs first: they use the same ports and folders. Release builds keep the SFTP fingerprints in the
+- Close other test runs first: they use the same folders. Release builds keep the SFTP fingerprints in the
   real application folder, so run `remote` against debug builds.
 
 ### Writing a test

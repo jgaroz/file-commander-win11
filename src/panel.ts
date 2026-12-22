@@ -76,6 +76,8 @@ export class Panel {
   private places = new Map<string, string>();
   private editing = false;
   private nextCheck = 0;
+  /** How long the last check took, in milliseconds. */
+  private lastCheck = 0;
   private request = 0;
   /** The request that is taking the panel somewhere else, if there is one. */
   private navigating = 0;
@@ -293,8 +295,11 @@ export class Panel {
     this.nextCheck = Infinity;
     const start = performance.now();
     const stamp = await api.folderStamp(listing.path).catch(() => "");
-    // The longer it takes, the less often it is asked.
-    this.nextCheck = Date.now() + Math.max(1500, (performance.now() - start) * 20);
+    // The longer it takes, the less often it is asked. A single slow answer does not count:
+    // it says that the computer was busy, not that the folder is slow.
+    const took = performance.now() - start;
+    this.nextCheck = Date.now() + Math.max(1500, Math.min(took, this.lastCheck) * 20);
+    this.lastCheck = took;
     if (this.listing === listing && stamp !== listing.stamp) await this.refresh();
   }
 

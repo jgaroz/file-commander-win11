@@ -50,7 +50,7 @@ jobs:
       # This machine is thrown away afterwards, so the suite that uses the clipboard
       # and the Recycle Bin can run too.
       - name: End-to-end tests
-        run: npm run e2e -- all system --parallel 2
+        run: npm run e2e -- all system --parallel 2 --admin
       - name: Screenshots of the tests
         if: failure()
         uses: actions/upload-artifact@v7
@@ -91,7 +91,7 @@ jobs:
           $setup = Get-Item src-tauri/target/release/bundle/nsis/*-setup.exe
           Start-Process $setup -ArgumentList /S -Wait
           $folder = "$env:LOCALAPPDATA\Commander"
-          npm run e2e -- local sessions --parallel 2 --exe "$folder\commander.exe"
+          npm run e2e -- local sessions --parallel 2 --admin --exe "$folder\commander.exe"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Start-Process "$folder\uninstall.exe" -ArgumentList /S -Wait
           # The uninstaller continues in a copy of itself.

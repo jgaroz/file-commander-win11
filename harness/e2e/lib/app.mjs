@@ -10,9 +10,22 @@ const KEY_CODES = {
   ArrowUp: 38, ArrowDown: 40, Home: 36, End: 35, " ": 32,
 };
 
-async function findPage(port) {
-  for (let i = 0; i < 60; i++) {
+/** Options of the browser engine (WebView2) that shows the interface. */
+export const BROWSER_ARGUMENTS = [
+  // Any free port: the engine writes which one in its profile.
+  "--remote-debugging-port=0",
+  // Other suites may cover this window: it has to keep working at full speed.
+  "--disable-features=CalculateNativeWinOcclusion",
+  "--disable-backgrounding-occluded-windows",
+  "--disable-renderer-backgrounding",
+  "--disable-background-timer-throttling",
+].join(" ");
+
+async function findPage(child, profile) {
+  for (let i = 0; i < 120; i++) {
+    if (child.exitCode !== null) throw new Error(`the application ended on its own with code ${child.exitCode}`);
     try {
+      const [port] = fs.readFileSync(path.join(profile, "EBWebView", "DevToolsActivePort"), "utf8").split("\n");
       const list = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
       const page = list.find((t) => t.type === "page" && t.url.includes("tauri"));
       if (page) return page;
@@ -21,7 +34,7 @@ async function findPage(port) {
     }
     await sleep(500);
   }
-  throw new Error("the application does not answer on the debugging port");
+  throw new Error("the application opens no debugging port (as administrator, add --admin; see harness/README.md)");
 }
 
 /**
@@ -30,7 +43,7 @@ async function findPage(port) {
  * drive points nowhere unless a suite gives its own server: the real token and
  * the real GitHub are never used.
  */
-export async function launch({ exe, own, port, env = {} }) {
+export async function launch({ exe, own, env = {} }) {
   const profile = path.join(own, "profile");
   const temp = path.join(own, "temp");
   fs.mkdirSync(temp, { recursive: true });
@@ -38,14 +51,7 @@ export async function launch({ exe, own, port, env = {} }) {
     stdio: "ignore",
     env: {
       ...process.env,
-      // Other suites may cover this window: it has to keep working at full speed.
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: [
-        `--remote-debugging-port=${port}`,
-        "--disable-features=CalculateNativeWinOcclusion",
-        "--disable-backgrounding-occluded-windows",
-        "--disable-renderer-backgrounding",
-        "--disable-background-timer-throttling",
-      ].join(" "),
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: BROWSER_ARGUMENTS,
       WEBVIEW2_USER_DATA_FOLDER: profile,
       COMMANDER_KNOWN_HOSTS: path.join(own, "known_hosts.json"),
       TEMP: temp,
@@ -57,10 +63,7 @@ export async function launch({ exe, own, port, env = {} }) {
 
   let page;
   try {
-    page = await findPage(port);
-    if (!fs.existsSync(profile)) {
-      throw new Error("the application ignored the private profile; is another instance using the debugging port?");
-    }
+    page = await findPage(child, profile);
   } catch (e) {
     child.kill();
     throw e;

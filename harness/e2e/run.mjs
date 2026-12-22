@@ -1,11 +1,11 @@
-// End-to-end runner: `npm run e2e -- [suites] [--lang es|en|both] [--exe path] [--no-build] [--parallel n]`.
-// Several suites run at the same time, each with its own application, profile and
-// debugging port. See harness/README.md.
+// End-to-end runner: `npm run e2e -- [suites] [--lang es|en|both] [--exe path] [--no-build] [--parallel n] [--admin]`.
+// Several suites run at the same time, each with its own application and profile.
+// See harness/README.md.
 import { execSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { translator } from "../lib/dictionaries.mjs";
-import { launch } from "./lib/app.mjs";
+import { BROWSER_ARGUMENTS, launch } from "./lib/app.mjs";
 
 const root = path.join(import.meta.dirname, "..", "..");
 const work = path.join(root, "harness", ".work");
@@ -25,7 +25,7 @@ const flag = (name) => {
 const lang = option("--lang") ?? "both";
 const customExe = option("--exe");
 const noBuild = flag("--no-build");
-const port = Number(option("--port") ?? 9333);
+const admin = flag("--admin");
 /** Applications open at the same time. */
 const parallel = Number(option("--parallel") ?? 6);
 const suites = args.length === 0 ? DEFAULT : args.flatMap((a) => (a === "all" ? ALL : [a]));
@@ -40,6 +40,13 @@ if (!customExe && !noBuild) {
 }
 
 fs.mkdirSync(work, { recursive: true });
+
+// Run as administrator, WebView2 only takes its options from a policy of the computer.
+if (admin) {
+  const policy = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments";
+  execSync(`reg add ${policy} /v commander.exe /d "${BROWSER_ARGUMENTS}" /f`, { stdio: "ignore" });
+  process.on("exit", () => execSync(`reg delete ${policy} /v commander.exe /f`, { stdio: "ignore" }));
+}
 
 // One task per suite and language.
 const tasks = [];
@@ -70,7 +77,7 @@ async function runTask({ name, language, suite }) {
   const servers = await suite.start?.();
   let app;
   try {
-    app = await launch({ exe, own, port, env: servers?.env });
+    app = await launch({ exe, own, env: servers?.env });
     const step = async (title, body) => {
       try {
         await body();
@@ -92,8 +99,8 @@ async function runTask({ name, language, suite }) {
 }
 
 /** Runs a task in its own process. Its output is shown whole when it ends, so that they do not mix. */
-async function inProcess({ name, language }, itsPort) {
-  const options = ["--no-build", "--port", String(itsPort), "--lang", language, ...(customExe ? ["--exe", customExe] : [])];
+async function inProcess({ name, language }) {
+  const options = ["--no-build", "--lang", language, ...(customExe ? ["--exe", customExe] : [])];
   const child = spawn(process.execPath, [import.meta.filename, name, ...options]);
   let output = "";
   for (const stream of [child.stdout, child.stderr]) stream.on("data", (d) => (output += d));
@@ -110,13 +117,13 @@ if (tasks.length === 1) {
 
 for (const suite of new Set(tasks.map((task) => task.suite))) await suite.prepare?.({ root, work });
 // Suites that share something of the Windows session wait until they can run alone.
-const queue = tasks.filter((task) => !task.suite.alone).map((task, i) => ({ task, itsPort: port + i }));
+const queue = tasks.filter((task) => !task.suite.alone);
 const failed = [];
 const worker = async () => {
-  for (let next = queue.shift(); next; next = queue.shift()) failed.push(await inProcess(next.task, next.itsPort));
+  for (let next = queue.shift(); next; next = queue.shift()) failed.push(await inProcess(next));
 };
 await Promise.all(Array.from({ length: parallel }, worker));
-for (const task of tasks.filter((task) => task.suite.alone)) failed.push(await inProcess(task, port));
+for (const task of tasks.filter((task) => task.suite.alone)) failed.push(await inProcess(task));
 
 const names = failed.filter(Boolean);
 console.log(names.length ? `\nFAILED: ${names.join(", ")}` : "\nAll end-to-end checks passed.");
