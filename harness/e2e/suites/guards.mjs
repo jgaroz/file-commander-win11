@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { sleep } from "../lib/app.mjs";
-import { sandbox } from "../lib/files.mjs";
+import { pack, sandbox, unpack } from "../lib/files.mjs";
 
 export default async function ({ app, check, step, dir, work, lang, t }) {
   const { js, key, type, click, row, panel, modalText, button, waitFor, idle } = app;
@@ -106,9 +106,8 @@ export default async function ({ app, check, step, dir, work, lang, t }) {
 
   await step("a file from a ZIP edited with another program", async () => {
     // A program that changes itself: no need to open a real editor.
-    const script = at("a/self.cmd");
-    fs.writeFileSync(script, '@echo off\r\necho rem changed>>"%~f0"\r\n');
-    execFileSync("powershell", ["-NoProfile", "-Command", `Compress-Archive -LiteralPath '${script}' -DestinationPath '${at("a/self.zip")}' -Force`]);
+    put("a/self.cmd", '@echo off\r\necho rem changed>>"%~f0"\r\n');
+    pack(at("a/self.zip"), A, "self.cmd");
     await app.go(0, at("a", "self.zip"));
     await waitFor(`!!${row(0, "self.cmd")}`);
     await click(row(0, "self.cmd"));
@@ -120,7 +119,7 @@ export default async function ({ app, check, step, dir, work, lang, t }) {
     await idle();
     await app.go(0, A);
     const out = at("unpacked");
-    execFileSync("powershell", ["-NoProfile", "-Command", `Expand-Archive -LiteralPath '${at("a/self.zip")}' -DestinationPath '${out}' -Force`]);
+    unpack(at("a/self.zip"), out);
     check("the ZIP holds the new version", fs.readFileSync(path.join(out, "self.cmd"), "utf8").includes("rem changed"));
   });
 

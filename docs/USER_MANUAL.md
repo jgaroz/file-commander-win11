@@ -7,7 +7,7 @@ application, **F1** shows the keyboard shortcuts.
 - [First steps](#first-steps)
 - [The window](#the-window)
 - [Language](#language) and [theme](#theme)
-- [Selecting](#selecting)
+- [Selecting](#selecting) and [moving around](#moving-around)
 - [Files and folders](#files-and-folders)
 - [Viewing and editing](#viewing-and-editing)
 - [ZIP and other archives](#zip-and-other-archives)
@@ -302,7 +302,7 @@ interactive programs use the **Terminal** button.
 | GitHub token | Windows Credential Manager, `Commander:GitHub` |
 | Temporary copies of files opened from a ZIP, a server or GitHub | `%TEMP%\Commander`, deleted two weeks after their last change |
 
-Commander sends nothing to anybody: it only connects to the servers you add and, if you use it, to GitHub.
+Commander has no telemetry: it only connects to the servers you add and, if you use it, to GitHub.
 
 ## If something goes wrong
 

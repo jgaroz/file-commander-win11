@@ -1,6 +1,18 @@
 // Files of a suite's sandbox folder, addressed by their path inside it.
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+
+// The one in Windows. Expand-Archive fails when the tests are started from PowerShell 7.
+const tar = (...args) => execFileSync("C:\\Windows\\System32\\tar.exe", args);
+
+/** Packs items of the folder `from`. The extension of `archive` chooses the format. */
+export const pack = (archive, from, ...items) => tar("-a", "-cf", archive, "-C", from, ...items);
+
+export function unpack(archive, to) {
+  fs.mkdirSync(to, { recursive: true });
+  tar("-xf", archive, "-C", to);
+}
 
 export function sandbox(dir) {
   const at = (...p) => path.join(dir, ...p);

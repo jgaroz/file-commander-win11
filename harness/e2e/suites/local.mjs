@@ -1,9 +1,9 @@
 // Local file operations: listing, drag and drop, copy/move/delete, viewer,
 // editor, ZIP, search, comparison, command line, tabs and filter.
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { sleep } from "../lib/app.mjs";
+import { pack } from "../lib/files.mjs";
 
 export default async function ({ app, check, step, dir, work, root, lang, t }) {
   const { js, key, type, click, drag, rows, row, list, panel, tool, modalText, button, waitFor, idle } = app;
@@ -209,10 +209,9 @@ export default async function ({ app, check, step, dir, work, root, lang, t }) {
   });
 
   await step("running a program from a ZIP asks first", async () => {
-    const script = path.join(dir, "program.cmd");
-    fs.writeFileSync(script, "@echo off\n");
+    fs.writeFileSync(path.join(dir, "program.cmd"), "@echo off\n");
     const zip = path.join(A, "with-program.zip");
-    execFileSync("powershell", ["-NoProfile", "-Command", `Compress-Archive -LiteralPath '${script}' -DestinationPath '${zip}' -Force`]);
+    pack(zip, dir, "program.cmd");
     await app.go(0, A);
     await waitFor(`!!${row(0, "with-program.zip")}`);
     await click(row(0, "with-program.zip"));

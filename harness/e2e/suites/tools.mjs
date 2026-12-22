@@ -1,10 +1,9 @@
 // The tools around the panels: quick view, renaming many files, synchronizing and
 // comparing, properties, command palette and archives that are not ZIP.
-import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { sandbox } from "../lib/files.mjs";
+import { pack, sandbox } from "../lib/files.mjs";
 
 export default async function ({ app, check, step, dir, work, lang, t }) {
   const { js, key, type, click, rows, row, panel, tool, modalText, button, waitFor, idle, fill } = app;
@@ -200,7 +199,7 @@ export default async function ({ app, check, step, dir, work, lang, t }) {
   });
 
   await step("extracting other archives", async () => {
-    execFileSync("C:\\Windows\\System32\\tar.exe", ["-a", "-cf", at("a/pack.7z"), "-C", A, "folder", "two.txt"]);
+    pack(at("a/pack.7z"), A, "folder", "two.txt");
     await app.go(1, B);
     await waitFor(`!!${row(0, "pack.7z")}`);
     await click(row(0, "pack.7z"));
