@@ -69,4 +69,14 @@ The compiler version is fixed in the workflow (`RUST_VERSION`). When a suite fai
 1. Set the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
 2. Describe the changes in `CHANGELOG.md`.
 3. `npm run check`, `npm run e2e -- all`, then `npm run dist`.
-4. Push to `main` and take the installer from the artifacts of that run.
+4. Push to `main` and wait for the CI workflow to pass.
+5. Publish the installer that run tested, not a local build, which contains paths of your computer. Take the
+   number of the run from `gh run list`, and give the release the commit it was built from:
+
+```powershell
+gh run download <run> -n Commander-setup -D release
+```
+
+```powershell
+gh release create v<version> (Get-Item release\*.exe).FullName --target <commit> --title "Commander <version>" --generate-notes
+```

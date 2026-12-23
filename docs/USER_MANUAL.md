@@ -22,11 +22,13 @@ application, **F1** shows the keyboard shortcuts.
 
 ## Installing
 
-Run `Commander_<version>_x64-setup.exe`. It installs for your user only and needs no administrator rights.
+Download `Commander_<version>_x64-setup.exe` from the
+[latest release](https://github.com/jgaroz/file-commander-win11/releases/latest) and run it. It installs for your
+user only and needs no administrator rights.
 The installer is not code signed, so SmartScreen may warn: choose *More info* → *Run anyway* if you got the
 file from this project.
 
-To update, run the new installer; your settings are kept. To remove Commander, use *Settings → Apps → Installed
+To update, download and run the new installer; your settings are kept. To remove Commander, use *Settings → Apps → Installed
 apps*. If you connected GitHub, press **Disconnect** first so that the token does not stay in Windows.
 
 ## First steps

@@ -11,12 +11,9 @@ A two-panel file manager for Windows 11 in the style of Norton Commander, built 
 
 ## Install
 
-1. Open the latest successful run of the
-   [CI workflow](https://github.com/jgaroz/file-commander-win11/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess)
-   and download `Commander-setup` from its artifacts (GitHub asks you to sign in, and keeps them for 90 days).
-   You can also [build it yourself](docs/DEVELOPMENT.md).
-2. Unzip it and run `Commander_1.2.0_x64-setup.exe`. It installs for the current user only; no administrator
-   rights are needed.
+Download the installer, `Commander_<version>_x64-setup.exe`, from the
+[latest release](https://github.com/jgaroz/file-commander-win11/releases/latest) and run it. It installs for the
+current user only; no administrator rights are needed. You can also [build it yourself](docs/DEVELOPMENT.md).
 
 The installer is not code signed, so Windows SmartScreen may warn the first time
 ("More info" → "Run anyway").
